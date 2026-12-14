@@ -10,7 +10,7 @@ let camera, scene, renderer;
 let controls;
 
 const objects = [];
-const targets = { table: [], sphere: [], helix: [], grid: [] };
+const targets = { table: [], sphere: [], helix: [], grid: [], pyramid: [] };
 
 
 const data = await loadSheetData();
@@ -150,6 +150,48 @@ function init() {
 
     }
 
+    // pyramid
+
+    const baseSize = 2000;
+    const height = 2000;
+    const halfBase = baseSize / 2;
+
+    const up = new THREE.Vector3(0,1,0);
+    const normal = new THREE.Vector3();
+
+    for ( let i = 0; i < objects.length; i++){
+        
+        const face = i % 4;
+        const localIndex = Math.floor( i / 4 );
+        const faceTotal = Math.ceil( ( objects.length - face ) / 4 );
+        const rows = Math.ceil( ( - 1 + Math.sqrt( 1 + 8 * faceTotal ) ) / 2 );
+
+        // Map index to (row, col) in a triangle: 1 in row 0, 2 in row 1, etc.
+        const row = Math.floor( ( - 1 + Math.sqrt( 1 + 8 * localIndex ) ) / 2 );
+        const col = localIndex - ( row * ( row + 1 ) ) / 2;
+        const colsInRow = row + 1;
+
+        // Progress from apex (0) to base (1)
+        const t = ( row + 0.5 ) / rows;
+
+        const x = ( ( col + 0.5 ) / colsInRow - 0.5 ) * ( t * baseSize );
+        const y = height / 2 - t * height;
+        const z = t * halfBase;
+
+        const angle = face * ( Math.PI / 2 );
+
+        const object = new THREE.Object3D();
+        object.position.set( x, y, z ).applyAxisAngle( up, angle );
+
+        // Face outward perpendicular to the slanted pyramid face
+        normal.set( 0, halfBase, height ).normalize().applyAxisAngle( up, angle );
+        vector.copy( object.position ).add( normal );
+        object.lookAt( vector );
+
+        targets.pyramid.push( object );
+
+    }
+
     //
 
     renderer = new CSS3DRenderer();
@@ -188,6 +230,13 @@ function init() {
     buttonGrid.addEventListener( 'click', function () {
 
         transform( targets.grid, 2000 );
+
+    } );
+
+    const buttonPyramid = document.getElementById( 'pyramid' );
+    buttonPyramid.addEventListener( 'click', function () {
+
+        transform( targets.pyramid, 2000 );
 
     } );
 
